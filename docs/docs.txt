@@ -1,0 +1,433 @@
+A continuación se propone la estructura base para la implementación de la base de datos en Postgresql para el sistema de gestión de expedientes de certificación, siguiendo las especificaciones, relaciones y requisitos detallados por la empresa. La solución considera todos los módulos y entidades clave que se derivan de los requisitos, teniendo en cuenta la necesidad de almacenar archivos físicamente en la base de datos y preparar la integración en Django bajo el patrón MVT
+
+## Propuesta de modelo entidad-relación
+
+A grandes rasgos, se identifican los siguientes elementos principales como tablas en la base:
+
+- **Usuarios** (con roles)
+- **Empresas** y sus múltiples **Sedes**
+- **Representantes legales**
+- **Solicitudes de certificación**
+- **Productos/Procesos/Servicios** vinculados a solicitudes (**Alcance**)
+- **Archivos cargados** (expedientes, evidencias, documentación)
+- **Evaluadores y expertos**
+- **Actividades de evaluación, planificación y asignación**
+- **Revisiones, estados, observaciones, evidencias**
+- **Certificados emitidos**
+- **Quejas, apelaciones, actividades de seguimiento**
+- **Log de auditoría de acciones**
+
+a su vez estas son algunas de las consideraciones a tener en cuenta y recomendaciones.
+
+- **Indices**: Conviene agregar índices para los campos de relación y búsqueda frecuente (NIT, correo electrónico, empresa_id, etc.).
+- **Archivos**: Se guardan como **`BYTEA`** para cumplir el requerimiento de centralización en base de datos, aunque se recomienda almacenar metainformación útil (nombre, MIME type, tamaño).
+- **Usuarios y roles**: El sistema soporta autorización granular (rol por usuario) y permite expansiones.
+- **Estados y flujos**: Cada fase del expediente y solicitud debe estar normalizada en catálogos/valores controlados.
+- **Integración Django**: El modelo es fácilmente adaptable a ORM de Django, usando **`BinaryField`** para archivos.
+- **Seguridad**: Las contraseñas se deben almacenar siempre en hash y las tablas de archivos aseguradas via políticas de acceso.
+
+## Entidades principales del modelo
+
+| **Entidad** | **Relación principal** | **Observaciones** |
+| --- | --- | --- |
+| Usuario | Rol, Empresa | Clientes y personal interno |
+| Empresa | Usuario, Sede | Soporta múltiples sedes |
+| Solicitud | Empresa, Usuario | Relacionada con Alcance y Actividad |
+| Alcance | Solicitud | Producto/Proceso/Servicio |
+| Evaluador | Actividad | Asignación y planificación |
+| Evidencia | Actividad | Archivos vinculados |
+| Certificado | Solicitud | Incluye PDF y datos emitidos |
+| Seguimiento | Empresa | Quejas, sanciones con evidencia |
+| Auditoría | Usuario | Registro de todas las acciones |
+
+Este modelo cumple con los requerimientos robustos y la trazabilidad exigida por la empresa.
+
+Escuchando… Nero Forte - Slipknot
+
+Informe de proceso llevado a cabo para la creación de la base de datos.
+
+## Informe sobre la creación de la base de datos
+
+## 1. Análisis de requisitos y diseño conceptual
+
+Se inició con el análisis detallado del documento de requisitos proporcionado por la empresa, identificando los módulos principales, flujos de trabajo y actores involucrados en el sistema. A partir de este análisis se diseñó un modelo entidad-relación preliminar, priorizando las siguientes entidades básicas: usuarios, empresas, sedes, representantes legales, solicitudes, productos/alcance, evaluadores, actividades, evidencias, certificados y seguimiento (quejas, sanciones), atendiendo las vinculaciones y dependencias solicitadas.Documento-requisitos.docx
+
+## 2. Elección de la tecnología y herramientas
+
+Se seleccionó PostgreSQL como motor de base de datos, en cumplimiento de los lineamientos de la empresa. Para la administración gráfica se optó por el uso de pgAdmin, por su interfaz amigable y adecuada integración con PostgreSQL.
+
+## 3. Creación de la base de datos
+
+La base de datos se creó utilizando pgAdmin mediante el asistente gráfico. Los pasos básicos fueron:
+
+- Conexión a  PostgreSQL.
+- Seleccionar el menú "Bases de datos", opción "Crear" y luego "Base de Datos".
+- Asignar un nombre descriptivo y definir el propietario con permisos adecuados.
+
+Esto generó una base vacía y lista para el modelado de las tablas específicas del aplicativo
+
+## 4. Definición de tablas y relaciones
+
+Se crearon las tablas siguiendo el modelo diseñado, utilizando sentencias SQL **`CREATE TABLE`**, especificando:
+
+- Claves primarias y foráneas para mantener la integridad referencial.
+- Tipos de datos apropiados para cada columna (cadenas, fechas, numéricos, binarios para archivos y documentos).
+- Relacionando entidades mediante identificadores y asegurando la estructura multiplataforma de expedientes y archivos.Documento-requisitos.docx
+
+## 5. Personalización y robustecimiento
+
+- Se incluyó el campo BYTEA en las tablas encargadas del almacenamiento de archivos digitales, cumpliendo así la exigencia de robustez y centralización documental.
+- Se implementó la base para catálogos de roles de usuario, estados y acciones de auditoría.
+- Se previó la escalabilidad futura: el modelo permite agregar nuevos tipos de usuarios, actividades o cambios en los flujos de revisión, sin requerir grandes modificaciones estructurales.
+
+## 6. Verificación y pruebas básicas
+
+Se validó la creación exitosa de las tablas y relaciones ejecutando comandos de consulta (**`\dt`**, **`\d <tabla>`**) y con algunos datos de prueba en pgAdmin para comprobar la correcta funcionalidad, integridad de las referencias y almacenamiento de archivos.
+
+## 7. nombre de la base de datos.
+
+El nombre propuesto para la base de datos, **SGAC-Aoxlab-Bd**, responde de manera precisa y estratégica a la finalidad y el contexto del proyecto.
+
+## Justificación del nombre
+
+**SGAC** representa las siglas de *Sistema de Gestión y Administración de Archivos*, lo que identifica de forma inmediata el propósito principal de la base de datos: soportar la gestión integral y centralizada de expedientes, documentos y archivos, en cumplimiento con los objetivos planteados por la empresa.Documento-requisitos.docx
+
+La inclusión de **Aoxlab** vincula el sistema directamente con la organización que lidera o desarrolla el proyecto. Esto facilita la trazabilidad, personalización y diferenciación del sistema frente a otras posibles implementaciones, además de reforzar la identidad corporativa en entornos de desarrollo, pruebas y producción.
+
+El sufijo **Bd** simplifica y normaliza la identificación como base de datos dentro del ecosistema de aplicaciones y recursos tecnológicos, evitando confusiones en ambientes donde pueden coexistir distintas instancias o soluciones tecnológicas.
+
+En conjunto, el nombre **SGAC-Aoxlab-Bd** asegura claridad, representatividad e identificación inequívoca tanto para desarrolladores como para usuarios finales y equipos de soporte, alineando la nomenclatura con las mejores prácticas de gestión de recursos tecnológicos.
+
+## Diagrama Entidad-Relación (ER)
+
+A continuación, se presenta un diagrama que visualiza las tablas y las relaciones clave en tu base de datos. Este diagrama es esencial para entender cómo la información está interconectada.
+
+**Relaciones Principales:**
+
+- Un `usuario` tiene un `rol`.
+- Un `usuario` (representante) puede estar asociado a una `empresa`.
+- Una `empresa` puede tener múltiples `sedes` y un `representante_legal`.
+- Una `empresa` puede realizar múltiples `solicitudes` de certificación.
+- Una `solicitud` es gestionada por un `usuario_solicitante`.
+- Cada `solicitud` puede tener varios `alcances` (productos, procesos o servicios a certificar).
+- Cada `alcance` puede tener asociados `personas_clave`, `equipos_clave` y `documentos_proceso`.
+- Una `solicitud` da lugar a una o más `actividades` de evaluación, cada una asignada a un `evaluador`.
+- Cada `actividad` puede tener múltiples `evidencias` y ser objeto de una `revision`.
+- Una `solicitud` aprobada culmina en la emisión de un `certificado`.
+- Se puede hacer `seguimiento` (quejas, sanciones) a una `empresa`.
+- La tabla de `auditoria` registra las acciones realizadas por los `usuarios`.
+
+## 3. Diccionario de Datos
+
+```sql
+================================
+MÓDULO: USUARIOS Y ROLES
+================================
+
+TABLA: rol
+    - id: SERIAL (PK) - Identificador único del rol.
+    - nombre: VARCHAR(50) - Nombre del rol (ej. Administrador, Cliente).
+
+TABLA: usuario
+    - id: SERIAL (PK) - Identificador único del usuario.
+    - email: VARCHAR(150) - Correo electrónico único para inicio de sesión.
+    - contrasena: BYTEA - Hash seguro de la contraseña.
+    - nombre: VARCHAR(100) - Nombre de pila del usuario.
+    - apellido: VARCHAR(100) - Apellido del usuario.
+    - rol_id: INTEGER (FK a rol) - Define los permisos del usuario.
+    - activo: BOOLEAN - Indica si el usuario está activo.
+    - fecha_creacion: TIMESTAMP - Fecha y hora de creación del registro.
+
+================================
+MÓDULO: EMPRESAS Y REPRESENTANTES
+================================
+
+TABLA: empresa
+    - id: SERIAL (PK) - Identificador único de la empresa.
+    - nit: VARCHAR(20) - Número de Identificación Tributaria, único.
+    - razon_social: VARCHAR(255) - Nombre legal completo de la empresa.
+    - pais: VARCHAR(100) - País de la sede principal.
+    - departamento: VARCHAR(100) - Departamento de la sede principal.
+    - municipio: VARCHAR(100) - Municipio de la sede principal.
+    - correo_principal: VARCHAR(150) - Email de contacto principal.
+    - telefono_fijo: VARCHAR(30) - Teléfono fijo de contacto.
+    - telefono_movil: VARCHAR(30) - Teléfono móvil de contacto.
+    - usuario_id: INTEGER (FK a usuario) - Usuario que representa a la empresa.
+
+TABLA: sede
+    - id: SERIAL (PK) - Identificador único de la sede.
+    - empresa_id: INTEGER (FK a empresa) - Empresa a la que pertenece la sede.
+    - direccion: TEXT - Dirección física completa.
+    - pais: VARCHAR(100) - País de la sede.
+    - departamento: VARCHAR(100) - Departamento de la sede.
+    - municipio: VARCHAR(100) - Municipio de la sede.
+
+TABLA: representante_legal
+    - id: SERIAL (PK) - Identificador único del representante.
+    - empresa_id: INTEGER (FK a empresa) - Empresa a la que representa.
+    - tipo_documento: VARCHAR(30) - Tipo de documento de identidad.
+    - numero_documento: VARCHAR(30) - Número del documento.
+    - nombres: VARCHAR(100) - Nombres del representante.
+    - apellidos: VARCHAR(100) - Apellidos del representante.
+    - pais: VARCHAR(100) - País de residencia.
+    - departamento: VARCHAR(100) - Departamento de residencia.
+    - municipio: VARCHAR(100) - Municipio de residencia.
+    - correo_personal: VARCHAR(150) - Email personal del representante.
+    - telefono_fijo: VARCHAR(30) - Teléfono fijo personal.
+    - telefono_movil: VARCHAR(30) - Teléfono móvil personal.
+    - documento_pdf: BYTEA - Archivo PDF del documento.
+
+================================
+MÓDULO: SOLICITUDES Y ALCANCE
+================================
+
+TABLA: solicitud
+    - id: SERIAL (PK) - Identificador único de la solicitud.
+    - empresa_id: INTEGER (FK a empresa) - Empresa que realiza la solicitud.
+    - fecha_creacion: TIMESTAMP - Fecha de inicio de la solicitud.
+    - estado: VARCHAR(30) - Estado actual (Borrador, Enviada, etc.).
+    - observaciones: TEXT - Comentarios generales sobre la solicitud.
+    - esquema_certificacion: VARCHAR(50) - Norma o esquema a certificar.
+    - sistema_gestion: TEXT - Descripción del sistema de gestión (si aplica).
+    - usuario_solicitante: INTEGER (FK a usuario) - Usuario que creó la solicitud.
+
+TABLA: alcance
+    - id: SERIAL (PK) - Identificador único del alcance.
+    - solicitud_id: INTEGER (FK a solicitud) - Solicitud a la que pertenece.
+    - tipo: VARCHAR(30) - Tipo de alcance (Producto, Proceso, Servicio).
+    - descripcion: TEXT - Detalle del alcance a certificar.
+    - referencia_normativa: TEXT - Norma específica aplicable a este alcance.
+    - esquema_certificacion: VARCHAR(50) - Esquema de certificación del alcance.
+
+================================
+MÓDULO: RECURSOS POR ALCANCE
+================================
+
+TABLA: persona_clave
+    - id: SERIAL (PK) - Identificador único de la persona.
+    - alcance_id: INTEGER (FK a alcance) - Alcance al que está asociada.
+    - nombres: VARCHAR(100) - Nombres y apellidos.
+    - cargo: VARCHAR(100) - Cargo en la empresa.
+    - formacion: VARCHAR(100) - Formación académica o profesional.
+    - experiencia: TEXT - Resumen de la experiencia.
+
+TABLA: equipo_clave
+    - id: SERIAL (PK) - Identificador único del equipo.
+    - alcance_id: INTEGER (FK a alcance) - Alcance al que está asociado.
+    - descripcion: TEXT - Descripción del equipo o maquinaria.
+    - identificacion_interna: VARCHAR(50) - Código o identificador interno.
+    - hoja_vida: BYTEA - Archivo con la hoja de vida del equipo.
+
+TABLA: documento_proceso
+    - id: SERIAL (PK) - Identificador único del documento.
+    - alcance_id: INTEGER (FK a alcance) - Alcance al que está asociado.
+    - descripcion: TEXT - Descripción del documento.
+    - archivo: BYTEA - Contenido del archivo (PDF, Word, etc.).
+    - nombre_archivo: VARCHAR(255) - Nombre original del archivo.
+
+================================
+MÓDULO: EVALUACIONES Y PLANIFICACIÓN
+================================
+
+TABLA: evaluador
+    - id: SERIAL (PK) - Identificador único del evaluador.
+    - nombre: VARCHAR(100) - Nombre completo del evaluador.
+    - telefono: VARCHAR(30) - Teléfono de contacto.
+    - direccion: VARCHAR(200) - Dirección de contacto.
+    - etiquetas: TEXT - Palabras clave sobre su especialidad.
+    - costo_dia: NUMERIC - Tarifa por día de trabajo.
+
+TABLA: actividad
+    - id: SERIAL (PK) - Identificador único de la actividad.
+    - solicitud_id: INTEGER (FK a solicitud) - Solicitud relacionada.
+    - evaluador_id: INTEGER (FK a evaluador) - Evaluador asignado.
+    - fecha_inicio: DATE - Fecha de inicio de la actividad.
+    - fecha_fin: DATE - Fecha de finalización de la actividad.
+    - estado: VARCHAR(30) - Estado (Planificada, En Progreso, etc.).
+    - descripcion: TEXT - Descripción de la actividad a realizar.
+    - costo: NUMERIC - Costo total de la actividad.
+    - tipo: VARCHAR(50) - Naturaleza (Laboratorio, Visita, etc.).
+
+TABLA: evidencia
+    - id: SERIAL (PK) - Identificador único de la evidencia.
+    - actividad_id: INTEGER (FK a actividad) - Actividad a la que pertenece.
+    - evaluador_id: INTEGER (FK a evaluador) - Evaluador que carga la evidencia.
+    - descripcion: TEXT - Descripción de la evidencia.
+    - archivo: BYTEA - Contenido binario del archivo.
+    - nombre_archivo: VARCHAR(255) - Nombre original del archivo.
+    - fecha_carga: TIMESTAMP - Fecha de subida de la evidencia.
+    - estado: VARCHAR(30) - Estado de la evidencia (Pendiente, Revisada).
+
+================================
+MÓDULO: REVISIÓN Y CONTROL
+================================
+
+TABLA: revision
+    - id: SERIAL (PK) - Identificador único de la revisión.
+    - actividad_id: INTEGER (FK a actividad) - Actividad que se revisa.
+    - revisor_id: INTEGER (FK a usuario) - Usuario que realiza la revisión.
+    - conforme: BOOLEAN - Indica si la actividad es conforme.
+    - observaciones: TEXT - Comentarios y observaciones.
+    - fecha_revision: TIMESTAMP - Fecha en que se realizó la revisión.
+
+================================
+MÓDULO: CERTIFICADOS Y EXPEDIENTES
+================================
+
+TABLA: certificado
+    - id: SERIAL (PK) - Identificador único del certificado.
+    - solicitud_id: INTEGER (FK a solicitud) - Solicitud que originó el certificado.
+    - fecha_emision: TIMESTAMP - Fecha y hora de emisión.
+    - archivo_pdf: BYTEA - Archivo PDF del certificado oficial.
+    - numero_certificado: VARCHAR(50) - Código único de identificación.
+
+================================
+MÓDULO: SEGUIMIENTO Y SANCIONES
+================================
+
+TABLA: seguimiento
+    - id: SERIAL (PK) - Identificador del registro de seguimiento.
+    - empresa_id: INTEGER (FK a empresa) - Empresa bajo seguimiento.
+    - tipo: VARCHAR(50) - Tipo de registro (Queja, Sanción, Apelación).
+    - descripcion: TEXT - Detalle del caso.
+    - estado: VARCHAR(30) - Estado (Abierto, En investigación, Cerrado).
+    - fecha_registro: TIMESTAMP - Fecha de creación del registro.
+    - archivo_evidencia: BYTEA - Archivo adjunto como evidencia.
+    - nombre_archivo: VARCHAR(255) - Nombre del archivo de evidencia.
+
+================================
+MÓDULO: AUDITORÍA
+================================
+
+TABLA: auditoria
+    - id: SERIAL (PK) - Identificador único del log.
+    - usuario_id: INTEGER (FK a usuario) - Usuario que realizó la acción.
+    - accion: TEXT - Descripción de la acción realizada (ej. "UPDATE en tabla empresa").
+    - fecha: TIMESTAMP - Fecha y hora de la acción.
+    - detalle: TEXT - Detalles adicionales (ej. valores antes y después).
+    - ip_origen: VARCHAR(45) - Dirección IP desde donde se realizó la acción.
+```
+
+```mermaid
+erDiagram
+    rol {
+        INTEGER id PK "ID del Rol"
+        VARCHAR nombre "Nombre del rol"
+    }
+
+    usuario {
+        INTEGER id PK "ID de Usuario"
+        VARCHAR email "Email (único)"
+        BYTEA contrasena "Hash de contraseña"
+        VARCHAR nombre "Nombre"
+        VARCHAR apellido "Apellido"
+        INTEGER rol_id FK "ID del rol"
+        BOOLEAN activo "Usuario activo"
+        TIMESTAMP fecha_creacion "Fecha de creación"
+    }
+
+    empresa {
+        INTEGER id PK "ID de Empresa"
+        VARCHAR nit "NIT (único)"
+        VARCHAR razon_social "Razón Social"
+        VARCHAR correo_principal "Correo principal"
+        INTEGER usuario_id FK "Usuario principal"
+    }
+
+    sede {
+        INTEGER id PK "ID de Sede"
+        INTEGER empresa_id FK "ID de Empresa"
+        TEXT direccion "Dirección de la sede"
+    }
+
+    representante_legal {
+        INTEGER id PK "ID Rep. Legal"
+        INTEGER empresa_id FK "ID de Empresa"
+        VARCHAR numero_documento "Número de documento"
+        VARCHAR nombres "Nombres"
+        VARCHAR apellidos "Apellidos"
+    }
+
+    solicitud {
+        INTEGER id PK "ID de Solicitud"
+        INTEGER empresa_id FK "ID de Empresa"
+        VARCHAR estado "Estado de la solicitud"
+        INTEGER usuario_solicitante FK "Usuario que solicita"
+        TIMESTAMP fecha_creacion "Fecha de creación"
+    }
+
+    alcance {
+        INTEGER id PK "ID de Alcance"
+        INTEGER solicitud_id FK "ID de Solicitud"
+        VARCHAR tipo "Tipo (Producto, Proceso, etc.)"
+        TEXT descripcion "Descripción del alcance"
+    }
+
+    evaluador {
+        INTEGER id PK "ID de Evaluador"
+        VARCHAR nombre "Nombre del evaluador"
+        NUMERIC costo_dia "Costo por día"
+    }
+
+    actividad {
+        INTEGER id PK "ID de Actividad"
+        INTEGER solicitud_id FK "ID de Solicitud"
+        INTEGER evaluador_id FK "ID de Evaluador"
+        VARCHAR estado "Estado de la actividad"
+        VARCHAR tipo "Tipo de actividad"
+    }
+
+    evidencia {
+        INTEGER id PK "ID de Evidencia"
+        INTEGER actividad_id FK "ID de Actividad"
+        INTEGER evaluador_id FK "ID de Evaluador"
+        VARCHAR nombre_archivo "Nombre del archivo"
+    }
+
+    revision {
+        INTEGER id PK "ID de Revisión"
+        INTEGER actividad_id FK "ID de Actividad"
+        INTEGER revisor_id FK "ID del usuario revisor"
+        BOOLEAN conforme "¿Es conforme?"
+    }
+
+    certificado {
+        INTEGER id PK "ID de Certificado"
+        INTEGER solicitud_id FK "ID de Solicitud"
+        VARCHAR numero_certificado "Número del certificado"
+        TIMESTAMP fecha_emision "Fecha de emisión"
+    }
+
+    seguimiento {
+        INTEGER id PK "ID de Seguimiento"
+        INTEGER empresa_id FK "ID de Empresa"
+        VARCHAR tipo "Tipo (Queja, Sanción, etc.)"
+        VARCHAR estado "Estado del seguimiento"
+    }
+
+    auditoria {
+        INTEGER id PK "ID de Auditoría"
+        INTEGER usuario_id FK "ID de Usuario"
+        TEXT accion "Acción realizada"
+        TIMESTAMP fecha "Fecha de la acción"
+    }
+
+    rol ||--o{ usuario : "tiene"
+    usuario }o--|| empresa : "representa"
+    empresa ||--o{ sede : "tiene"
+    empresa ||--|| representante_legal : "tiene"
+    empresa }o--o{ solicitud : "realiza"
+    usuario }o--o{ solicitud : "crea"
+    solicitud ||--o{ alcance : "contiene"
+    solicitud ||--o{ actividad : "genera"
+    evaluador }o--o{ actividad : "realiza"
+    actividad ||--o{ evidencia : "produce"
+    evaluador }o--o{ evidencia : "carga"
+    actividad ||--|| revision : "es revisada por"
+    usuario }o--o{ revision : "revisa"
+    solicitud ||--|| certificado : "resulta en"
+    empresa }o--o{ seguimiento : "tiene"
+    usuario }o--o{ auditoria : "realiza"
+    
+```
+
